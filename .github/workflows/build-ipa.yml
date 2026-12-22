@@ -1,0 +1,47 @@
+name: build-ipa
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-14
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 安装 xcodegen
+        run: brew install xcodegen
+
+      - name: 生成工程
+        run: xcodegen generate
+
+      - name: 编译（不签名）
+        run: |
+          set -o pipefail
+          xcodebuild -project CarRemote.xcodeproj \
+            -scheme CarRemote \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            build | xcpretty || xcodebuild -project CarRemote.xcodeproj -scheme CarRemote -configuration Release -sdk iphoneos -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build
+
+      - name: 打包成 ipa
+        run: |
+          set -e
+          APP=build/Build/Products/Release-iphoneos/CarRemote.app
+          ls -la "$APP"
+          rm -rf Payload CarRemote.ipa
+          mkdir -p Payload
+          cp -R "$APP" Payload/
+          zip -qry CarRemote.ipa Payload
+          ls -la CarRemote.ipa
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CarRemote-ipa
+          path: CarRemote.ipa
+          retention-days: 30
