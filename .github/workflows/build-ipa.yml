@@ -7,7 +7,7 @@ on:
 
 jobs:
   build:
-    runs-on: macos-latest
+    runs-on: macos-15
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
@@ -45,4 +45,5 @@ jobs:
           name: CarRemote-ipa
           path: CarRemote.ipa
           retention-days: 30
+
 
